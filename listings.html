@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property Listings - EstateHub</title>
+    <link rel="icon" type="image/png" href="favicon-16x16.png">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1><a href="index.html" style="text-decoration: none; color: inherit;">EstateHub</a></h1>
+            </div>
+            <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="listings.html" class="active">Listings</a></li>
+                <li><a href="buy-sell.html">Buy & Sell</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="settings.html">Settings</a></li>
+                <li id="admin-link" style="display: none;"><a href="admin.html">Admin</a></li>
+                <li><button id="logout-btn" class="btn-primary">Logout</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="listings-container">
+        <div class="listings-header">
+            <h1>All Properties</h1>
+            <p>Browse through all available properties for sale</p>
+        </div>
+
+        <div class="listings-filters">
+            <input type="text" id="search-input" placeholder="Search by location, title...">
+            <select id="filter-type">
+                <option value="">All Types</option>
+                <option value="house">House</option>
+                <option value="apartment">Apartment</option>
+                <option value="condo">Condo</option>
+                <option value="villa">Villa</option>
+            </select>
+            <button class="btn-primary" onclick="applyFilters()">Filter</button>
+        </div>
+
+        <div class="properties-grid" id="listings-grid">
+            <!-- Properties will be loaded here -->
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 EstateHub. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiE8JPx72OfuB_YqxGH6g-Q_QWI0CEx1g",
+            authDomain: "ameen-ddd68.firebaseapp.com",
+            projectId: "ameen-ddd68",
+            storageBucket: "ameen-ddd68.firebasestorage.app",
+            messagingSenderId: "335228850480",
+            appId: "1:335228850480:web:59cb55ea5ba54c042838f5"
+        };
+
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { collection, getDocs, query, orderBy, where, Timestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        // Helper function to get purchased property IDs
+        async function getPurchasedPropertyIds() {
+            try {
+                const purchasesSnapshot = await getDocs(collection(db, 'purchases'));
+                const purchasedIds = [];
+                purchasesSnapshot.forEach((doc) => {
+                    const purchase = doc.data();
+                    if (purchase.propertyId) {
+                        purchasedIds.push(purchase.propertyId);
+                    }
+                });
+                return purchasedIds;
+            } catch (error) {
+                // Silently fail - if we can't get purchases, just show all properties
+                // This prevents errors from blocking property display
+                if (error.code !== 'permission-denied') {
+                    console.warn('Could not load purchased properties (this is okay):', error.message);
+                }
+                return [];
+            }
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Check if user is logged in
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                alert('Please login to view listings');
+                window.location.href = 'login.html';
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuToggle = document.getElementById('menu-toggle');
+            const navMenu = document.getElementById('nav-menu');
+            
+            if (menuToggle && navMenu) {
+                menuToggle.addEventListener('click', () => {
+                    navMenu.classList.toggle('active');
+                });
+            }
+
+            // Load properties
+            async function loadProperties(filters = {}) {
+                const listingsGrid = document.getElementById('listings-grid');
+                
+                try {
+                    // Show loading state
+                    listingsGrid.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="loading-spinner"></div><p style="margin-top: 20px; color: #7f8c8d;">Loading properties...</p></div>';
+                    
+                    console.log('Loading properties from Firestore...');
+                    console.log('Filters:', filters);
+                    
+                    // Try to query with orderBy, but fallback to simple query if it fails
+                    let querySnapshot;
+                    try {
+                        let q = query(collection(db, 'properties'), orderBy('createdAt', 'desc'));
+                        if (filters.type) {
+                            q = query(q, where('type', '==', filters.type));
+                        }
+                        console.log('Trying query with orderBy...');
+                        querySnapshot = await getDocs(q);
+                        console.log('Query successful! Found', querySnapshot.size, 'properties');
+                    } catch (error) {
+                        console.warn('OrderBy query failed:', error);
+                        console.log('Trying query without orderBy...');
+                        let q = collection(db, 'properties');
+                        if (filters.type) {
+                            q = query(q, where('type', '==', filters.type));
+                        }
+                        querySnapshot = await getDocs(q);
+                        console.log('Query successful! Found', querySnapshot.size, 'properties');
+                    }
+                    
+                    listingsGrid.innerHTML = '';
+                    
+                    console.log('Query result - empty?', querySnapshot.empty);
+                    console.log('Query result - size:', querySnapshot.size);
+                    
+                    if (querySnapshot.empty) {
+                        console.log('No properties found in Firestore');
+                        listingsGrid.innerHTML = '<p style="text-align: center; padding: 40px; color: #7f8c8d; animation: fadeIn 0.5s;">No properties found. Try adjusting your filters.<br><small style="color: #999;">Check browser console (F12) for details.</small></p>';
+                        return;
+                    }
+                    
+                    // Get purchased property IDs to filter them out
+                    const purchasedIds = await getPurchasedPropertyIds();
+                    console.log('Purchased property IDs:', purchasedIds);
+                    
+                    // Convert to array and sort manually if needed
+                    const properties = [];
+                    querySnapshot.forEach((doc) => {
+                        const property = doc.data();
+                        console.log('Property found:', doc.id, property);
+                        
+                        // Skip if property has been purchased
+                        if (purchasedIds.includes(doc.id)) {
+                            console.log('Skipping purchased property:', doc.id);
+                            return;
+                        }
+                        
+                        if (filters.search && !property.title?.toLowerCase().includes(filters.search.toLowerCase()) && !property.location?.toLowerCase().includes(filters.search.toLowerCase())) {
+                            return;
+                        }
+                        properties.push({ id: doc.id, ...property });
+                    });
+                    
+                    console.log('Properties after filtering:', properties.length);
+                    
+                    // Sort by createdAt if available
+                    properties.sort((a, b) => {
+                        const aTime = a.createdAt?.toMillis?.() || a.createdAt?.seconds || 0;
+                        const bTime = b.createdAt?.toMillis?.() || b.createdAt?.seconds || 0;
+                        return bTime - aTime;
+                    });
+                    
+                    if (properties.length === 0) {
+                        listingsGrid.innerHTML = '<p style="text-align: center; padding: 40px; color: #7f8c8d; animation: fadeIn 0.5s;">No properties match your search criteria.</p>';
+                        return;
+                    }
+                    
+                    console.log('Displaying', properties.length, 'properties');
+                    properties.forEach((property, index) => {
+                        const propertyCard = createPropertyCard(property, property.id);
+                        propertyCard.style.animationDelay = `${index * 0.1}s`;
+                        listingsGrid.appendChild(propertyCard);
+                    });
+                } catch (error) {
+                    console.error('Error loading properties:', error);
+                    console.error('Error code:', error.code);
+                    console.error('Error message:', error.message);
+                    let errorMsg = 'Error loading properties. ';
+                    if (error.code === 'permission-denied') {
+                        errorMsg += 'Permission denied. Please check Firestore security rules.';
+                    } else {
+                        errorMsg += error.message;
+                    }
+                    listingsGrid.innerHTML = `<p style="text-align: center; padding: 40px; color: #e74c3c; animation: fadeIn 0.5s;">${errorMsg}<br><small>Check browser console (F12) for details.</small></p>`;
+                }
+            }
+
+            function createPropertyCard(property, id) {
+                const card = document.createElement('div');
+                card.className = 'property-card';
+                card.onclick = () => window.location.href = `property-details.html?id=${id}`;
+                
+                const propertyType = property.type ? property.type.charAt(0).toUpperCase() + property.type.slice(1) : 'Property';
+                const price = property.price ? `$${property.price.toLocaleString()}` : 'Price on request';
+                
+                card.innerHTML = `
+                    <img src="${property.image || 'https://via.placeholder.com/400x240'}" alt="${property.title}" onerror="this.src='https://via.placeholder.com/400x240'">
+                    <div class="property-card-content">
+                        <div class="price" style="font-size: 22px; font-weight: 700; color: #006AFF; margin-bottom: 8px;">${price}</div>
+                        <h3>${property.title}</h3>
+                        <div class="location" style="color: #7f8c8d; font-size: 14px; margin-bottom: 12px;">${property.location || 'Location not specified'}</div>
+                        <div class="details" style="display: flex; gap: 16px; color: #555; font-size: 14px; padding-top: 12px; border-top: 1px solid #f0f0f0;">
+                            <span><strong>${property.bedrooms || 0}</strong> bd</span>
+                            <span><strong>${property.bathrooms || 0}</strong> ba</span>
+                            <span style="text-transform: capitalize;">${propertyType}</span>
+                        </div>
+                    </div>
+                `;
+                return card;
+            }
+
+            window.applyFilters = function() {
+                const filters = {
+                    type: document.getElementById('filter-type').value,
+                    search: document.getElementById('search-input').value.trim() || null
+                };
+                loadProperties(filters);
+            };
+
+            // Check for URL search parameter
+            const urlParams = new URLSearchParams(window.location.search);
+            const searchTerm = urlParams.get('search');
+            if (searchTerm) {
+                document.getElementById('search-input').value = searchTerm;
+                loadProperties({ search: searchTerm });
+            } else {
+                loadProperties();
+            }
+
+            // Logout button
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', () => {
+                    signOut(auth).then(() => {
+                        window.location.href = 'index.html';
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

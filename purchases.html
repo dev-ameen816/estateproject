@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Purchases - EstateHub</title>
+    <link rel="icon" type="image/png" href="favicon-16x16.png">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1><a href="index.html" style="text-decoration: none; color: inherit;">EstateHub</a></h1>
+            </div>
+            <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="listings.html">Listings</a></li>
+                <li><a href="buy-sell.html">Buy & Sell</a></li>
+                <li><a href="purchases.html" class="active">My Purchases</a></li>
+                <li><a href="settings.html">Settings</a></li>
+                <li id="admin-link" style="display: none;"><a href="admin.html">Admin</a></li>
+                <li><button id="logout-btn" class="btn-primary">Logout</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="settings-container">
+        <div class="settings-card">
+            <h2>My Purchased Properties</h2>
+            <p style="color: #7f8c8d; margin-bottom: 24px;">All properties you have purchased will appear here.</p>
+
+            <div id="my-purchases">
+                <div style="text-align: center; padding: 40px; color: #7f8c8d;">
+                    <div class="loading-spinner"></div>
+                    <p style="margin-top: 20px;">Loading your purchases...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2024 EstateHub. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script type="module">
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiE8JPx72OfuB_YqxGH6g-Q_QWI0CEx1g",
+            authDomain: "ameen-ddd68.firebaseapp.com",
+            projectId: "ameen-ddd68",
+            storageBucket: "ameen-ddd68.firebasestorage.app",
+            messagingSenderId: "335228850480",
+            appId: "1:335228850480:web:59cb55ea5ba54c042838f5"
+        };
+
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { collection, query, where, getDocs, orderBy } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Mobile menu toggle
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuToggle = document.getElementById('menu-toggle');
+            const navMenu = document.getElementById('nav-menu');
+            if (menuToggle && navMenu) {
+                menuToggle.addEventListener('click', () => navMenu.classList.toggle('active'));
+            }
+        });
+
+        // Check if user is logged in
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            // Show admin link if admin
+            const adminLink = document.getElementById('admin-link');
+            if (user.email === 'adiamohameen011@gmail.com' && adminLink) {
+                adminLink.style.display = 'block';
+            }
+
+            await loadUserPurchases(user.uid);
+        });
+
+        async function loadUserPurchases(userId) {
+            const purchasesContainer = document.getElementById('my-purchases');
+
+            try {
+                let querySnapshot;
+                try {
+                    const q = query(collection(db, 'purchases'), where('userId', '==', userId), orderBy('purchasedAt', 'desc'));
+                    querySnapshot = await getDocs(q);
+                } catch (indexError) {
+                    // fallback without orderBy if index isn't created
+                    const q = query(collection(db, 'purchases'), where('userId', '==', userId));
+                    querySnapshot = await getDocs(q);
+                }
+
+                if (querySnapshot.empty) {
+                    purchasesContainer.innerHTML = '<p style="text-align: center; padding: 40px; color: #7f8c8d;">You haven\'t purchased any properties yet.</p>';
+                    return;
+                }
+
+                const purchases = [];
+                querySnapshot.forEach((docSnapshot) => purchases.push({ id: docSnapshot.id, ...docSnapshot.data() }));
+                purchases.sort((a, b) => {
+                    const aTime = a.purchasedAt?.toMillis?.() || a.purchasedAt?.seconds || 0;
+                    const bTime = b.purchasedAt?.toMillis?.() || b.purchasedAt?.seconds || 0;
+                    return bTime - aTime;
+                });
+
+                purchasesContainer.innerHTML = '<div class="properties-grid" style="margin-top: 20px;"></div>';
+                const grid = purchasesContainer.querySelector('.properties-grid');
+
+                purchases.forEach((purchase) => {
+                    const card = document.createElement('div');
+                    card.className = 'property-card';
+                    card.onclick = () => window.location.href = `property-details.html?id=${purchase.propertyId}`;
+
+                    card.innerHTML = `
+                        <img src="${purchase.propertyImage || 'https://via.placeholder.com/400x240'}" alt="${purchase.propertyTitle || 'Purchased property'}" onerror="this.src='https://via.placeholder.com/400x240'">
+                        <div class="property-card-content">
+                            <div class="price" style="font-size: 22px; font-weight: 700; color: #27ae60; margin-bottom: 8px;">✓ Purchased</div>
+                            <h3>${purchase.propertyTitle || 'Property'}</h3>
+                            <div class="location" style="color: #7f8c8d; font-size: 14px; margin-bottom: 12px;">${purchase.propertyLocation || 'Location not specified'}</div>
+                            <div class="details" style="display: flex; gap: 16px; color: #555; font-size: 14px; padding-top: 12px; border-top: 1px solid #f0f0f0;">
+                                <span><strong>$${purchase.propertyPrice?.toLocaleString?.() || purchase.propertyPrice || 'N/A'}</strong></span>
+                            </div>
+                        </div>
+                    `;
+
+                    grid.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Error loading purchases:', error);
+                purchasesContainer.innerHTML = '<p style="text-align: center; padding: 20px; color: #e74c3c;">Error loading purchases. Please try again.</p>';
+            }
+        }
+
+        // Logout
+        const logoutBtn = document.getElementById('logout-btn');
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', () => {
+                signOut(auth).then(() => window.location.href = 'index.html');
+            });
+        }
+    </script>
+</body>
+</html>
+
+

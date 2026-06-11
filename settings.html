@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - EstateHub</title>
+    <link rel="icon" type="image/png" href="favicon-16x16.png">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1><a href="index.html" style="text-decoration: none; color: inherit;">EstateHub</a></h1>
+            </div>
+            <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="listings.html">Listings</a></li>
+                <li><a href="buy-sell.html">Buy & Sell</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="settings.html" class="active">Settings</a></li>
+                <li id="admin-link" style="display: none;"><a href="admin.html">Admin</a></li>
+                <li><button id="logout-btn" class="btn-primary">Logout</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="settings-container">
+        <div class="settings-card">
+            <h2>Account Settings</h2>
+            
+            <!-- Profile Display -->
+            <div class="settings-section">
+                <h3>Your Profile</h3>
+                <div class="profile-display" id="profile-display" style="margin-bottom: 20px; padding: 20px; background: #f8f9fa; border-radius: 8px;">
+                    <p><strong>Name:</strong> <span id="display-name">Loading...</span></p>
+                    <p><strong>Email:</strong> <span id="display-email">Loading...</span></p>
+                </div>
+            </div>
+
+            <!-- Update Profile -->
+            <div class="settings-section">
+                <h3>Update Profile</h3>
+                <form id="profile-form">
+                    <div class="form-group">
+                        <label for="profile-name">Full Name</label>
+                        <input type="text" id="profile-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="profile-email">Email Address</label>
+                        <input type="email" id="profile-email" required readonly>
+                    </div>
+                    <button type="submit" class="btn-primary">Update Profile</button>
+                </form>
+            </div>
+
+            <!-- Change Password -->
+            <div class="settings-section">
+                <h3>Change Password</h3>
+                <form id="password-form">
+                    <div class="form-group">
+                        <label for="current-password">Current Password</label>
+                        <input type="password" id="current-password" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="new-password">New Password</label>
+                        <input type="password" id="new-password" required minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirm-new-password">Confirm New Password</label>
+                        <input type="password" id="confirm-new-password" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Change Password</button>
+                </form>
+            </div>
+
+            <!-- Reset Password -->
+            <div class="settings-section">
+                <h3>Reset Password</h3>
+                <p style="margin-bottom: 15px; color: #7f8c8d;">Send a password reset email to your account</p>
+                <form id="forgot-password-form">
+                    <div class="form-group">
+                        <label for="forgot-email">Email Address</label>
+                        <input type="email" id="forgot-email" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Send Password Reset Email</button>
+                </form>
+            </div>
+
+            <div id="settings-message" class="message"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiE8JPx72OfuB_YqxGH6g-Q_QWI0CEx1g",
+            authDomain: "ameen-ddd68.firebaseapp.com",
+            projectId: "ameen-ddd68",
+            storageBucket: "ameen-ddd68.firebasestorage.app",
+            messagingSenderId: "335228850480",
+            appId: "1:335228850480:web:59cb55ea5ba54c042838f5"
+        };
+
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { onAuthStateChanged, updatePassword, reauthenticateWithCredential, EmailAuthProvider, sendPasswordResetEmail, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { collection, query, where, getDocs, updateDoc, doc, addDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Check if user is logged in
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = 'login.html';
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuToggle = document.getElementById('menu-toggle');
+            const navMenu = document.getElementById('nav-menu');
+            
+            if (menuToggle && navMenu) {
+                menuToggle.addEventListener('click', () => {
+                    navMenu.classList.toggle('active');
+                });
+            }
+
+            let currentUser = null;
+
+            // Load user profile
+            async function loadUserProfile() {
+                currentUser = auth.currentUser;
+                if (!currentUser) return;
+
+                try {
+                    document.getElementById('profile-email').value = currentUser.email;
+                    document.getElementById('display-email').textContent = currentUser.email;
+                    document.getElementById('forgot-email').value = currentUser.email;
+
+                    const q = query(collection(db, 'users'), where('uid', '==', currentUser.uid));
+                    const querySnapshot = await getDocs(q);
+                    
+                    if (!querySnapshot.empty) {
+                        const userData = querySnapshot.docs[0].data();
+                        const name = userData.name || 'User';
+                        document.getElementById('profile-name').value = name;
+                        document.getElementById('display-name').textContent = name;
+                    } else {
+                        document.getElementById('profile-name').value = '';
+                        document.getElementById('display-name').textContent = 'Not set';
+                    }
+                } catch (error) {
+                    console.error('Error loading profile:', error);
+                }
+            }
+
+            // Update profile
+            const profileForm = document.getElementById('profile-form');
+            if (profileForm) {
+                profileForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    const user = auth.currentUser;
+                    if (!user) {
+                        alert('You must be logged in');
+                        window.location.href = 'login.html';
+                        return;
+                    }
+                    
+                    const name = document.getElementById('profile-name').value.trim();
+                    if (!name) {
+                        alert('Please enter your name');
+                        return;
+                    }
+                    
+                    try {
+                        const q = query(collection(db, 'users'), where('uid', '==', user.uid));
+                        const querySnapshot = await getDocs(q);
+                        
+                        if (!querySnapshot.empty) {
+                            const userDocRef = doc(db, 'users', querySnapshot.docs[0].id);
+                            await updateDoc(userDocRef, { 
+                                name: name,
+                                updatedAt: new Date()
+                            });
+                            document.getElementById('display-name').textContent = name;
+                            document.getElementById('profile-name').value = name;
+                            showMessage('Profile updated successfully!', 'success');
+                            // Reload profile to ensure UI is updated
+                            setTimeout(() => loadUserProfile(), 500);
+                        } else {
+                            await addDoc(collection(db, 'users'), {
+                                uid: user.uid,
+                                name: name,
+                                email: user.email,
+                                createdAt: new Date()
+                            });
+                            document.getElementById('display-name').textContent = name;
+                            showMessage('Profile created successfully!', 'success');
+                            // Reload profile to ensure UI is updated
+                            setTimeout(() => loadUserProfile(), 500);
+                        }
+                    } catch (error) {
+                        console.error('Error updating profile:', error);
+                        alert('Error updating profile: ' + error.message);
+                        showMessage('Error updating profile: ' + error.message, 'error');
+                    }
+                });
+            }
+
+            // Change password
+            const passwordForm = document.getElementById('password-form');
+            if (passwordForm) {
+                passwordForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    const user = auth.currentUser;
+                    if (!user) {
+                        alert('You must be logged in');
+                        return;
+                    }
+                    
+                    const currentPassword = document.getElementById('current-password').value;
+                    const newPassword = document.getElementById('new-password').value;
+                    const confirmPassword = document.getElementById('confirm-new-password').value;
+                    
+                    if (newPassword !== confirmPassword) {
+                        alert('New passwords do not match');
+                        return;
+                    }
+                    
+                    if (newPassword.length < 6) {
+                        alert('Password must be at least 6 characters');
+                        return;
+                    }
+                    
+                    try {
+                        const credential = EmailAuthProvider.credential(user.email, currentPassword);
+                        await reauthenticateWithCredential(user, credential);
+                        await updatePassword(user, newPassword);
+                        alert('Password changed successfully!');
+                        showMessage('Password changed successfully!', 'success');
+                        passwordForm.reset();
+                    } catch (error) {
+                        console.error('Error changing password:', error);
+                        let errorMsg = error.message;
+                        if (error.code === 'auth/wrong-password') {
+                            errorMsg = 'Current password is incorrect';
+                        }
+                        alert(errorMsg);
+                        showMessage(errorMsg, 'error');
+                    }
+                });
+            }
+
+            // Reset password
+            const forgotPasswordForm = document.getElementById('forgot-password-form');
+            if (forgotPasswordForm) {
+                forgotPasswordForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    const email = document.getElementById('forgot-email').value;
+                    
+                    try {
+                        await sendPasswordResetEmail(auth, email);
+                        alert('Password reset email sent! Please check your inbox.');
+                        showMessage('Password reset email sent!', 'success');
+                    } catch (error) {
+                        console.error('Error sending password reset:', error);
+                        let errorMsg = 'Error sending password reset email.';
+                        if (error.code === 'auth/user-not-found') {
+                            errorMsg = 'No account found with this email address.';
+                        }
+                        alert(errorMsg);
+                        showMessage(errorMsg, 'error');
+                    }
+                });
+            }
+
+            function showMessage(message, type) {
+                const messageDiv = document.getElementById('settings-message');
+                messageDiv.textContent = message;
+                messageDiv.className = `message ${type} show`;
+                setTimeout(() => messageDiv.classList.remove('show'), 5000);
+            }
+
+            // Logout button
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', () => {
+                    signOut(auth).then(() => {
+                        window.location.href = 'index.html';
+                    });
+                });
+            }
+
+            // Load profile on page load
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    loadUserProfile();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

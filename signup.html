@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - EstateHub</title>
+    <link rel="icon" type="image/png" href="favicon-16x16.png">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1><a href="index.html" style="text-decoration: none; color: inherit;">EstateHub</a></h1>
+            </div>
+            <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="login.html">Login</a></li>
+                <li><a href="signup.html" class="active">Sign Up</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <h2>Create Your Account</h2>
+            <p style="color: #7f8c8d; margin-bottom: 30px;">Join EstateHub to buy and sell properties</p>
+            
+            <form id="signup-form">
+                <div class="form-group">
+                    <label for="signup-name">Full Name</label>
+                    <input type="text" id="signup-name" required placeholder="Enter your full name">
+                </div>
+                <div class="form-group">
+                    <label for="signup-email">Email Address</label>
+                    <input type="email" id="signup-email" required placeholder="Enter your email">
+                </div>
+                <div class="form-group">
+                    <label for="signup-password">Password</label>
+                    <input type="password" id="signup-password" required placeholder="Create a password (min 6 characters)" minlength="6">
+                </div>
+                <div class="form-group">
+                    <label for="signup-confirm-password">Confirm Password</label>
+                    <input type="password" id="signup-confirm-password" required placeholder="Confirm your password">
+                </div>
+                <button type="submit" class="btn-primary btn-full">Create Account</button>
+            </form>
+            
+            <div id="signup-error" class="message error"></div>
+            <div id="signup-success" class="message success"></div>
+            
+            <p style="text-align: center; margin-top: 20px; color: #7f8c8d;">
+                Already have an account? <a href="login.html" style="color: #006AFF;">Login here</a>
+            </p>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiE8JPx72OfuB_YqxGH6g-Q_QWI0CEx1g",
+            authDomain: "ameen-ddd68.firebaseapp.com",
+            projectId: "ameen-ddd68",
+            storageBucket: "ameen-ddd68.firebasestorage.app",
+            messagingSenderId: "335228850480",
+            appId: "1:335228850480:web:59cb55ea5ba54c042838f5"
+        };
+
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { createUserWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Mobile menu toggle
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuToggle = document.getElementById('menu-toggle');
+            const navMenu = document.getElementById('nav-menu');
+            
+            if (menuToggle && navMenu) {
+                menuToggle.addEventListener('click', () => {
+                    navMenu.classList.toggle('active');
+                });
+            }
+
+            // Signup form
+            const signupForm = document.getElementById('signup-form');
+            const errorMessage = document.getElementById('signup-error');
+            const successMessage = document.getElementById('signup-success');
+
+            signupForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const name = document.getElementById('signup-name').value.trim();
+                const email = document.getElementById('signup-email').value.trim();
+                const passwordRaw = document.getElementById('signup-password').value;
+                const confirmPasswordRaw = document.getElementById('signup-confirm-password').value;
+
+                // Prevent passwords with spaces / whitespace-only
+                if (!passwordRaw || passwordRaw.trim().length === 0) {
+                    alert('Password cannot be empty or spaces only');
+                    errorMessage.textContent = 'Password cannot be empty or spaces only';
+                    errorMessage.classList.add('show');
+                    return;
+                }
+                if (passwordRaw !== passwordRaw.trim() || /\s/.test(passwordRaw)) {
+                    alert('Password cannot contain spaces');
+                    errorMessage.textContent = 'Password cannot contain spaces';
+                    errorMessage.classList.add('show');
+                    return;
+                }
+
+                const password = passwordRaw;
+                const confirmPassword = confirmPasswordRaw;
+
+                // Validate passwords match
+                if (password !== confirmPassword) {
+                    alert('Passwords do not match');
+                    errorMessage.textContent = 'Passwords do not match';
+                    errorMessage.classList.add('show');
+                    return;
+                }
+
+                // Strong password rule:
+                // - at least 8 chars
+                // - 1 uppercase, 1 lowercase, 1 number, 1 special
+                const strongPassword = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/;
+                if (!strongPassword.test(password)) {
+                    alert('Password must be at least 8 characters and include uppercase, lowercase, number, and special character.');
+                    errorMessage.textContent = 'Password must be at least 8 characters and include uppercase, lowercase, number, and special character.';
+                    errorMessage.classList.add('show');
+                    return;
+                }
+
+                try {
+                    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                    
+                    // Save user data to Firestore
+                    try {
+                        await addDoc(collection(db, 'users'), {
+                            uid: userCredential.user.uid,
+                            name: name,
+                            email: email,
+                            createdAt: new Date()
+                        });
+                    } catch (firestoreError) {
+                        console.error('Firestore error:', firestoreError);
+                    }
+                    
+                    alert('Account has been created successfully!');
+                    successMessage.textContent = 'Account created successfully! Redirecting...';
+                    successMessage.classList.add('show');
+
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 2000);
+                } catch (error) {
+                    let errorMsg = error.message;
+                    if (error.code === 'auth/email-already-in-use') {
+                        errorMsg = 'This email is already registered. Please login instead.';
+                    }
+                    alert(errorMsg);
+                    errorMessage.textContent = errorMsg;
+                    errorMessage.classList.add('show');
+                    setTimeout(() => {
+                        errorMessage.classList.remove('show');
+                    }, 5000);
+                }
+            });
+        });
+    </script>
+</body>
+</html>

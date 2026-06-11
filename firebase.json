@@ -1,0 +1,33 @@
+{
+  "hosting": {
+    "site": "ameen-ddd68",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "**/*.md",
+      "**/README.md",
+      "**/CONFIGURATION_CHECKLIST.md",
+      "**/DEBUGGING_GUIDE.md",
+      "**/DEPLOYMENT_GUIDE.md",
+      "**/FAVICON_GUIDE.md",
+      "**/FINAL_SETUP_GUIDE.md",
+      "**/FIREBASE_SETUP.md",
+      "**/FIRESTORE_RULES_UPDATE.md",
+      "**/FIX_FIRESTORE_ISSUE.md",
+      "**/FIX_FIRESTORE_PERMISSIONS.md",
+      "**/FIX_FIRESTORE_PURCHASES_RULES.md",
+      "**/FIXES_APPLIED.md",
+      "**/STORAGE_SETUP.md",
+      "**/firebase-config-template.js"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}
+

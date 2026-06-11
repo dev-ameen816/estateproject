@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - EstateHub</title>
+    <link rel="icon" type="image/png" href="favicon-16x16.png">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/admin.css">
+    <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1><a href="index.html" style="text-decoration: none; color: inherit;">EstateHub</a></h1>
+            </div>
+            <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="listings.html">Listings</a></li>
+                <li><a href="buy-sell.html">Buy & Sell</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="settings.html">Settings</a></li>
+                <li><button id="admin-logout-btn" class="btn-primary">Logout</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="admin-container">
+        <div class="admin-sidebar">
+            <h2>Admin Panel</h2>
+            <ul class="admin-menu">
+                <li><a href="#" class="admin-menu-item active" data-section="dashboard">Dashboard</a></li>
+                <li><a href="#" class="admin-menu-item" data-section="properties">Properties</a></li>
+                <li><a href="#" class="admin-menu-item" data-section="users">Users</a></li>
+            </ul>
+        </div>
+
+        <div class="admin-content">
+            <!-- Dashboard Section -->
+            <div id="dashboard-section" class="admin-section active">
+                <h2>Dashboard</h2>
+                <div class="admin-stats">
+                    <div class="stat-card">
+                        <h3>Total Properties</h3>
+                        <p id="total-properties">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Total Users</h3>
+                        <p id="total-users">0</p>
+                    </div>
+                    <div class="stat-card">
+                        <h3>Active Listings</h3>
+                        <p id="active-listings">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Properties Section -->
+            <div id="properties-section" class="admin-section">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>Properties</h2>
+                    <button class="btn-primary" onclick="showAddPropertyForm()">Add Property</button>
+                </div>
+
+                <div id="add-property-form" style="display: none; background: white; padding: 30px; border-radius: 8px; margin-bottom: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    <h3>Add New Property</h3>
+                    <form id="property-form">
+                        <div class="form-group">
+                            <label for="prop-title">Title</label>
+                            <input type="text" id="prop-title" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="prop-description">Description</label>
+                            <textarea id="prop-description" rows="4" required></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="prop-price">Price ($)</label>
+                                <input type="number" id="prop-price" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="prop-type">Type</label>
+                                <select id="prop-type" required>
+                                    <option value="house">House</option>
+                                    <option value="apartment">Apartment</option>
+                                    <option value="condo">Condo</option>
+                                    <option value="villa">Villa</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="prop-location">Location</label>
+                                <input type="text" id="prop-location" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="prop-bedrooms">Bedrooms</label>
+                                <input type="number" id="prop-bedrooms" min="0" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="prop-bathrooms">Bathrooms</label>
+                                <input type="number" id="prop-bathrooms" min="0" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="prop-image">Property Image</label>
+                            <input type="file" id="prop-image" accept="image/*" required>
+                            <div id="admin-image-preview" style="margin-top: 10px; display: none;">
+                                <img id="admin-preview-img" src="" alt="Preview" style="max-width: 200px; max-height: 200px; border-radius: 5px;">
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <button type="submit" class="btn-primary">Add Property</button>
+                            <button type="button" class="btn-secondary" onclick="hideAddPropertyForm()">Cancel</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="admin-properties-list">
+                    <!-- Properties will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Users Section -->
+            <div id="users-section" class="admin-section">
+                <h2>Users</h2>
+                <div id="users-list">
+                    <!-- Users will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiE8JPx72OfuB_YqxGH6g-Q_QWI0CEx1g",
+            authDomain: "ameen-ddd68.firebaseapp.com",
+            projectId: "ameen-ddd68",
+            storageBucket: "ameen-ddd68.firebasestorage.app",
+            messagingSenderId: "335228850480",
+            appId: "1:335228850480:web:59cb55ea5ba54c042838f5"
+        };
+
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
+        import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { collection, getDocs, addDoc, deleteDoc, doc, query, orderBy } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        // Check if user is admin
+        onAuthStateChanged(auth, (user) => {
+            if (!user || user.email !== 'adiamohameen011@gmail.com') {
+                window.location.href = 'index.html';
+            } else {
+                // Load admin data when authenticated
+                loadProperties();
+                loadUsers();
+                loadAnalytics();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuToggle = document.getElementById('menu-toggle');
+            const navMenu = document.getElementById('nav-menu');
+            
+            if (menuToggle && navMenu) {
+                menuToggle.addEventListener('click', () => {
+                    navMenu.classList.toggle('active');
+                });
+            }
+
+            // Admin menu navigation
+            const menuItems = document.querySelectorAll('.admin-menu-item');
+            menuItems.forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const section = item.getAttribute('data-section');
+                    switchSection(section);
+                    menuItems.forEach(mi => mi.classList.remove('active'));
+                    item.classList.add('active');
+                });
+            });
+
+            function switchSection(section) {
+                const sections = document.querySelectorAll('.admin-section');
+                sections.forEach(sec => sec.classList.remove('active'));
+                document.getElementById(`${section}-section`).classList.add('active');
+            }
+
+            // Image preview
+            const adminImageInput = document.getElementById('prop-image');
+            const adminImagePreview = document.getElementById('admin-image-preview');
+            const adminPreviewImg = document.getElementById('admin-preview-img');
+
+            if (adminImageInput) {
+                adminImageInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            adminPreviewImg.src = e.target.result;
+                            adminImagePreview.style.display = 'block';
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+
+            // Property form
+            const propertyForm = document.getElementById('property-form');
+            propertyForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                
+                const imageFile = document.getElementById('prop-image').files[0];
+                if (!imageFile) {
+                    alert('Please select an image file');
+                    return;
+                }
+
+                try {
+                    const imageRef = ref(storage, `properties/${Date.now()}_${imageFile.name}`);
+                    await uploadBytes(imageRef, imageFile);
+                    const imageUrl = await getDownloadURL(imageRef);
+                    
+                    const propertyData = {
+                        title: document.getElementById('prop-title').value,
+                        description: document.getElementById('prop-description').value,
+                        price: parseFloat(document.getElementById('prop-price').value),
+                        type: document.getElementById('prop-type').value,
+                        location: document.getElementById('prop-location').value,
+                        bedrooms: parseInt(document.getElementById('prop-bedrooms').value),
+                        bathrooms: parseInt(document.getElementById('prop-bathrooms').value),
+                        image: imageUrl,
+                        createdAt: serverTimestamp(),
+                        userId: auth.currentUser.uid,
+                        userEmail: auth.currentUser.email
+                    };
+                    
+                    await addDoc(collection(db, 'properties'), propertyData);
+                    alert('Property added successfully!');
+                    propertyForm.reset();
+                    adminImagePreview.style.display = 'none';
+                    hideAddPropertyForm();
+                    loadProperties();
+                } catch (error) {
+                    console.error('Error adding property:', error);
+                    alert('Error adding property: ' + error.message);
+                }
+            });
+
+            window.showAddPropertyForm = function() {
+                document.getElementById('add-property-form').style.display = 'block';
+            };
+
+            window.hideAddPropertyForm = function() {
+                document.getElementById('add-property-form').style.display = 'none';
+            };
+
+            // Load properties
+            async function loadProperties() {
+                const propertiesList = document.getElementById('admin-properties-list');
+                
+                try {
+                    const q = query(collection(db, 'properties'), orderBy('createdAt', 'desc'));
+                    const querySnapshot = await getDocs(q);
+                    
+                    propertiesList.innerHTML = '';
+                    
+                    if (querySnapshot.empty) {
+                        propertiesList.innerHTML = '<p>No properties found.</p>';
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((docSnapshot) => {
+                        const property = docSnapshot.data();
+                        const propertyItem = document.createElement('div');
+                        propertyItem.className = 'property-item';
+                        propertyItem.innerHTML = `
+                            <div class="property-item-info">
+                                <h4>${property.title}</h4>
+                                <p>${property.location} - $${property.price.toLocaleString()}</p>
+                                <p>${property.type} | ${property.bedrooms} Beds | ${property.bathrooms} Baths</p>
+                            </div>
+                            <div class="property-item-actions">
+                                <button class="btn-danger" onclick="deleteProperty('${docSnapshot.id}')">Delete</button>
+                            </div>
+                        `;
+                        propertiesList.appendChild(propertyItem);
+                    });
+                } catch (error) {
+                    console.error('Error loading properties:', error);
+                }
+            }
+
+            // Delete property
+            window.deleteProperty = async function(propertyId) {
+                if (confirm('Are you sure you want to delete this property?')) {
+                    try {
+                        await deleteDoc(doc(db, 'properties', propertyId));
+                        loadProperties();
+                        loadAnalytics();
+                    } catch (error) {
+                        console.error('Error deleting property:', error);
+                        alert('Error deleting property. Please try again.');
+                    }
+                }
+            };
+
+            // Load users
+            async function loadUsers() {
+                const usersList = document.getElementById('users-list');
+                
+                try {
+                    const querySnapshot = await getDocs(collection(db, 'users'));
+                    
+                    usersList.innerHTML = '';
+                    
+                    if (querySnapshot.empty) {
+                        usersList.innerHTML = '<p>No users found.</p>';
+                        return;
+                    }
+                    
+                    querySnapshot.forEach((docSnapshot) => {
+                        const user = docSnapshot.data();
+                        const userItem = document.createElement('div');
+                        userItem.className = 'user-item';
+                        userItem.innerHTML = `
+                            <div class="user-item-info">
+                                <h4>${user.name}</h4>
+                                <p>${user.email}</p>
+                            </div>
+                        `;
+                        usersList.appendChild(userItem);
+                    });
+                } catch (error) {
+                    console.error('Error loading users:', error);
+                }
+            }
+
+            // Load analytics
+            async function loadAnalytics() {
+                try {
+                    const propertiesSnapshot = await getDocs(collection(db, 'properties'));
+                    const usersSnapshot = await getDocs(collection(db, 'users'));
+                    
+                    document.getElementById('total-properties').textContent = propertiesSnapshot.size;
+                    document.getElementById('total-users').textContent = usersSnapshot.size;
+                    document.getElementById('active-listings').textContent = propertiesSnapshot.size;
+                } catch (error) {
+                    console.error('Error loading analytics:', error);
+                }
+            }
+
+            // Logout button
+            const logoutBtn = document.getElementById('admin-logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', () => {
+                    signOut(auth).then(() => {
+                        window.location.href = 'index.html';
+                    });
+                });
+            }
+
+            // Load all admin data
+            loadProperties();
+            loadUsers();
+            loadAnalytics();
+        });
+    </script>
+</body>
+</html>

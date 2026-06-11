@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buy & Sell - EstateHub</title>
+    <link rel="icon" type="image/png" href="favicon-16x16.png">
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/components.css">
+    <link rel="stylesheet" href="css/animations.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <h1><a href="index.html" style="text-decoration: none; color: inherit;">EstateHub</a></h1>
+            </div>
+            <button class="menu-toggle" id="menu-toggle" aria-label="Toggle menu">☰</button>
+            <ul class="nav-menu" id="nav-menu">
+                <li><a href="index.html">Home</a></li>
+                <li><a href="listings.html">Listings</a></li>
+                <li><a href="buy-sell.html" class="active">Buy & Sell</a></li>
+                <li><a href="purchases.html">My Purchases</a></li>
+                <li><a href="settings.html">Settings</a></li>
+                <li id="admin-link" style="display: none;"><a href="admin.html">Admin</a></li>
+                <li><button id="logout-btn" class="btn-primary">Logout</button></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="buy-sell-container">
+        <div class="buy-sell-hero">
+            <h1>Buy & Sell Real Estate</h1>
+            <p>Find your dream home or list your property</p>
+        </div>
+
+        <div class="buy-sell-tabs">
+            <button class="tab-btn active" data-tab="buy">Buy Properties</button>
+            <button class="tab-btn" data-tab="sell">Sell Property</button>
+        </div>
+
+        <!-- Buy Tab -->
+        <div id="buy-tab" class="tab-content active">
+            <div class="container">
+                <div class="search-filters">
+                    <div class="filter-group">
+                        <label>Location</label>
+                        <input type="text" id="filter-location" placeholder="City, State">
+                    </div>
+                    <div class="filter-group">
+                        <label>Property Type</label>
+                        <select id="filter-type">
+                            <option value="">All Types</option>
+                            <option value="house">House</option>
+                            <option value="apartment">Apartment</option>
+                            <option value="condo">Condo</option>
+                            <option value="villa">Villa</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Min Price</label>
+                        <input type="number" id="filter-min-price" placeholder="Min Price">
+                    </div>
+                    <div class="filter-group">
+                        <label>Max Price</label>
+                        <input type="number" id="filter-max-price" placeholder="Max Price">
+                    </div>
+                    <div class="filter-group">
+                        <label>Bedrooms</label>
+                        <select id="filter-bedrooms">
+                            <option value="">Any</option>
+                            <option value="1">1+</option>
+                            <option value="2">2+</option>
+                            <option value="3">3+</option>
+                            <option value="4">4+</option>
+                            <option value="5">5+</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Bathrooms</label>
+                        <select id="filter-bathrooms">
+                            <option value="">Any</option>
+                            <option value="1">1+</option>
+                            <option value="2">2+</option>
+                            <option value="3">3+</option>
+                            <option value="4">4+</option>
+                        </select>
+                    </div>
+                    <button class="btn-primary" onclick="applyFilters()">Search</button>
+                </div>
+
+                <div class="properties-grid" id="buy-properties-grid">
+                    <!-- Properties will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Sell Tab -->
+        <div id="sell-tab" class="tab-content">
+            <div class="container">
+                <div class="sell-form-card">
+                    <h2>List Your Property for Sale</h2>
+                    <p>Fill out the form below to list your property</p>
+                    <form id="sell-property-form">
+                        <div class="form-group">
+                            <label for="sell-title">Property Title</label>
+                            <input type="text" id="sell-title" required placeholder="e.g., Beautiful 3 Bedroom House">
+                        </div>
+                        <div class="form-group">
+                            <label for="sell-description">Description</label>
+                            <textarea id="sell-description" rows="5" required placeholder="Describe your property..."></textarea>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="sell-price">Price ($)</label>
+                                <input type="number" id="sell-price" required min="0" step="0.01" placeholder="Enter price">
+                            </div>
+                            <div class="form-group">
+                                <label for="sell-type">Property Type</label>
+                                <select id="sell-type" required>
+                                    <option value="house">House</option>
+                                    <option value="apartment">Apartment</option>
+                                    <option value="condo">Condo</option>
+                                    <option value="villa">Villa</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="sell-location">Location</label>
+                                <input type="text" id="sell-location" required placeholder="City, State">
+                            </div>
+                            <div class="form-group">
+                                <label for="sell-bedrooms">Bedrooms</label>
+                                <input type="number" id="sell-bedrooms" min="0" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="sell-bathrooms">Bathrooms</label>
+                                <input type="number" id="sell-bathrooms" min="0" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="sell-image">Property Image</label>
+                            <input type="file" id="sell-image" accept="image/*" required>
+                            <small style="color: #7f8c8d; display: block; margin-top: 5px;">Upload a high-quality image (JPG, PNG)</small>
+                            <div id="image-preview" style="margin-top: 10px; display: none;">
+                                <img id="preview-img" src="" alt="Preview" style="max-width: 200px; max-height: 200px; border-radius: 5px; border: 2px solid #006AFF;">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-primary btn-full">List Property</button>
+                    </form>
+                    <div id="sell-message" class="message"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="container footer-content">
+            <div class="footer-brand">
+                <h2>EstateHub</h2>
+                <p>Your trusted partner for buying and selling real estate with ease and confidence.</p>
+            </div>
+            <div class="footer-columns">
+                <div class="footer-column">
+                    <h4>Company</h4>
+                    <a href="about.html">About</a>
+                    <a href="listings.html">Listings</a>
+                    <a href="buy-sell.html">Buy &amp; Sell</a>
+                </div>
+                <div class="footer-column">
+                    <h4>Support</h4>
+                    <a href="signup.html">Create account</a>
+                    <a href="login.html">Login</a>
+                    <a href="settings.html">Account settings</a>
+                </div>
+                <div class="footer-column">
+                    <h4>Contact</h4>
+                    <p>estatehub@example.com</p>
+                    <p>+234 000 000 0000</p>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <div class="container">
+                <p>&copy; 2024 EstateHub. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script type="module">
+        // Firebase Configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiE8JPx72OfuB_YqxGH6g-Q_QWI0CEx1g",
+            authDomain: "ameen-ddd68.firebaseapp.com",
+            projectId: "ameen-ddd68",
+            storageBucket: "ameen-ddd68.firebasestorage.app",
+            messagingSenderId: "335228850480",
+            appId: "1:335228850480:web:59cb55ea5ba54c042838f5"
+        };
+
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+        import { getStorage, ref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-storage.js';
+        import { onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { collection, getDocs, addDoc, query, where, orderBy } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        // Helper function to get purchased property IDs
+        async function getPurchasedPropertyIds() {
+            try {
+                const purchasesSnapshot = await getDocs(collection(db, 'purchases'));
+                const purchasedIds = [];
+                purchasesSnapshot.forEach((doc) => {
+                    const purchase = doc.data();
+                    if (purchase.propertyId) {
+                        purchasedIds.push(purchase.propertyId);
+                    }
+                });
+                return purchasedIds;
+            } catch (error) {
+                // Silently fail - if we can't get purchases, just show all properties
+                // This prevents errors from blocking property display
+                if (error.code !== 'permission-denied') {
+                    console.warn('Could not load purchased properties (this is okay):', error.message);
+                }
+                return [];
+            }
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+
+        // Check if user is logged in
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                alert('Please login to access Buy & Sell');
+                window.location.href = 'login.html';
+            }
+        });
+
+        // Mobile menu toggle
+        document.addEventListener('DOMContentLoaded', () => {
+            const menuToggle = document.getElementById('menu-toggle');
+            const navMenu = document.getElementById('nav-menu');
+            
+            if (menuToggle && navMenu) {
+                menuToggle.addEventListener('click', () => {
+                    navMenu.classList.toggle('active');
+                });
+            }
+
+            // Tab switching
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetTab = button.getAttribute('data-tab');
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    button.classList.add('active');
+                    tabContents.forEach(content => content.classList.remove('active'));
+                    document.getElementById(`${targetTab}-tab`).classList.add('active');
+                    if (targetTab === 'buy') {
+                        loadBuyProperties();
+                    }
+                });
+            });
+
+            // Image preview
+            const imageInput = document.getElementById('sell-image');
+            const imagePreview = document.getElementById('image-preview');
+            const previewImg = document.getElementById('preview-img');
+
+            if (imageInput) {
+                imageInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            previewImg.src = e.target.result;
+                            imagePreview.style.display = 'block';
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+
+            // Load properties
+            async function loadBuyProperties(filters = {}) {
+                const propertiesGrid = document.getElementById('buy-properties-grid');
+                
+                try {
+                    // Show loading state
+                    propertiesGrid.innerHTML = '<div style="text-align: center; padding: 40px;"><div class="loading-spinner"></div><p style="margin-top: 20px; color: #7f8c8d;">Searching properties...</p></div>';
+                    
+                    // Try to query with orderBy, but fallback to simple query if it fails
+                    let querySnapshot;
+                    try {
+                        let q = query(collection(db, 'properties'), orderBy('createdAt', 'desc'));
+                        if (filters.type) {
+                            q = query(q, where('type', '==', filters.type));
+                        }
+                        querySnapshot = await getDocs(q);
+                    } catch (error) {
+                        console.warn('OrderBy query failed, trying without orderBy:', error);
+                        let q = collection(db, 'properties');
+                        if (filters.type) {
+                            q = query(q, where('type', '==', filters.type));
+                        }
+                        querySnapshot = await getDocs(q);
+                    }
+                    
+                    propertiesGrid.innerHTML = '';
+                    
+                    if (querySnapshot.empty) {
+                        propertiesGrid.innerHTML = '<p style="text-align: center; padding: 40px; color: #7f8c8d; animation: fadeIn 0.5s;">No properties found.</p>';
+                        return;
+                    }
+                    
+                    // Get purchased property IDs to filter them out
+                    const purchasedIds = await getPurchasedPropertyIds();
+                    
+                    // Convert to array and filter
+                    const properties = [];
+                    querySnapshot.forEach((doc) => {
+                        const property = doc.data();
+                        
+                        // Skip if property has been purchased
+                        if (purchasedIds.includes(doc.id)) {
+                            return;
+                        }
+                        
+                        if (filters.minPrice && property.price < filters.minPrice) return;
+                        if (filters.maxPrice && property.price > filters.maxPrice) return;
+                        if (filters.location && !property.location?.toLowerCase().includes(filters.location.toLowerCase())) return;
+                        if (filters.bedrooms && property.bedrooms < parseInt(filters.bedrooms)) return;
+                        if (filters.bathrooms && property.bathrooms < parseInt(filters.bathrooms)) return;
+                        
+                        properties.push({ id: doc.id, ...property });
+                    });
+                    
+                    // Sort by createdAt if available
+                    properties.sort((a, b) => {
+                        const aTime = a.createdAt?.toMillis?.() || a.createdAt?.seconds || 0;
+                        const bTime = b.createdAt?.toMillis?.() || b.createdAt?.seconds || 0;
+                        return bTime - aTime;
+                    });
+                    
+                    if (properties.length === 0) {
+                        propertiesGrid.innerHTML = '<p style="text-align: center; padding: 40px; color: #7f8c8d; animation: fadeIn 0.5s;">No properties match your filters. Try adjusting your search criteria.</p>';
+                        return;
+                    }
+                    
+                    properties.forEach((property, index) => {
+                        const propertyCard = createPropertyCard(property, property.id);
+                        propertyCard.style.animationDelay = `${index * 0.1}s`;
+                        propertiesGrid.appendChild(propertyCard);
+                    });
+                } catch (error) {
+                    console.error('Error loading properties:', error);
+                    propertiesGrid.innerHTML = '<p style="text-align: center; padding: 40px; color: #e74c3c; animation: fadeIn 0.5s;">Error loading properties. Please try again later.</p>';
+                }
+            }
+
+            // Create property card
+            function createPropertyCard(property, id) {
+                const card = document.createElement('div');
+                card.className = 'property-card';
+                card.onclick = () => window.location.href = `property-details.html?id=${id}`;
+                
+                const propertyType = property.type ? property.type.charAt(0).toUpperCase() + property.type.slice(1) : 'Property';
+                const price = property.price ? `$${property.price.toLocaleString()}` : 'Price on request';
+                
+                card.innerHTML = `
+                    <img src="${property.image || 'https://via.placeholder.com/400x240'}" alt="${property.title}" onerror="this.src='https://via.placeholder.com/400x240'">
+                    <div class="property-card-content">
+                        <div class="price" style="font-size: 22px; font-weight: 700; color: #006AFF; margin-bottom: 8px;">${price}</div>
+                        <h3>${property.title}</h3>
+                        <div class="location" style="color: #7f8c8d; font-size: 14px; margin-bottom: 12px;">${property.location || 'Location not specified'}</div>
+                        <div class="details" style="display: flex; gap: 16px; color: #555; font-size: 14px; padding-top: 12px; border-top: 1px solid #f0f0f0;">
+                            <span><strong>${property.bedrooms || 0}</strong> bd</span>
+                            <span><strong>${property.bathrooms || 0}</strong> ba</span>
+                            <span style="text-transform: capitalize;">${propertyType}</span>
+                        </div>
+                    </div>
+                `;
+                return card;
+            }
+
+            // Apply filters
+            window.applyFilters = function() {
+                const filters = {
+                    type: document.getElementById('filter-type').value,
+                    minPrice: parseFloat(document.getElementById('filter-min-price').value) || null,
+                    maxPrice: parseFloat(document.getElementById('filter-max-price').value) || null,
+                    location: document.getElementById('filter-location').value.trim() || null,
+                    bedrooms: document.getElementById('filter-bedrooms').value || null,
+                    bathrooms: document.getElementById('filter-bathrooms').value || null
+                };
+                loadBuyProperties(filters);
+            };
+
+            // Sell property form
+            const sellPropertyForm = document.getElementById('sell-property-form');
+            if (sellPropertyForm) {
+                sellPropertyForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    const imageFile = document.getElementById('sell-image').files[0];
+                    if (!imageFile) {
+                        alert('Please select an image file');
+                        return;
+                    }
+
+                    showSellMessage('Uploading image and listing property...', 'success');
+                    
+                    try {
+                        console.log('Starting property upload...');
+                        
+                        // Upload image to Storage
+                        const imageRef = ref(storage, `properties/${Date.now()}_${imageFile.name}`);
+                        console.log('Uploading image to Storage...');
+                        await uploadBytes(imageRef, imageFile);
+                        const imageUrl = await getDownloadURL(imageRef);
+                        console.log('Image uploaded successfully. URL:', imageUrl);
+                        
+                        // Validate price (no negative or zero values)
+                        const rawPrice = parseFloat(document.getElementById('sell-price').value);
+                        if (isNaN(rawPrice) || rawPrice <= 0) {
+                            showSellMessage('Please enter a valid price greater than 0.', 'error');
+                            return;
+                        }
+
+                        // Prepare property data
+                        const propertyData = {
+                            title: document.getElementById('sell-title').value,
+                            description: document.getElementById('sell-description').value,
+                            price: rawPrice,
+                            type: document.getElementById('sell-type').value,
+                            location: document.getElementById('sell-location').value,
+                            bedrooms: parseInt(document.getElementById('sell-bedrooms').value),
+                            bathrooms: parseInt(document.getElementById('sell-bathrooms').value),
+                            image: imageUrl,
+                            createdAt: serverTimestamp(),
+                            userId: auth.currentUser.uid,
+                            userEmail: auth.currentUser.email
+                        };
+                        
+                        console.log('Property data to save:', propertyData);
+                        console.log('Saving to Firestore collection: properties');
+                        
+                        // Save to Firestore
+                        const docRef = await addDoc(collection(db, 'properties'), propertyData);
+                        console.log('Property saved successfully! Document ID:', docRef.id);
+                        
+                        alert('Property listed successfully! Document ID: ' + docRef.id);
+                        showSellMessage('Property listed successfully!', 'success');
+                        sellPropertyForm.reset();
+                        imagePreview.style.display = 'none';
+                        
+                        // Reload properties to show the new one
+                        setTimeout(() => {
+                            loadBuyProperties();
+                        }, 1000);
+                    } catch (error) {
+                        console.error('Error listing property:', error);
+                        console.error('Error code:', error.code);
+                        console.error('Error message:', error.message);
+                        let errorMsg = 'Error listing property. Please try again.';
+                        if (error.code === 'storage/unauthorized') {
+                            errorMsg = 'Storage permission denied. Please check Firebase Storage rules.';
+                        } else if (error.code === 'permission-denied') {
+                            errorMsg = 'Firestore permission denied. Please check Firestore security rules.';
+                        } else {
+                            errorMsg = 'Error: ' + error.message + ' (Code: ' + error.code + ')';
+                        }
+                        alert(errorMsg);
+                        showSellMessage(errorMsg, 'error');
+                    }
+                });
+            }
+
+            function showSellMessage(message, type) {
+                const messageDiv = document.getElementById('sell-message');
+                messageDiv.textContent = message;
+                messageDiv.className = `message ${type} show`;
+                setTimeout(() => messageDiv.classList.remove('show'), 5000);
+            }
+
+            // Logout button
+            const logoutBtn = document.getElementById('logout-btn');
+            if (logoutBtn) {
+                logoutBtn.addEventListener('click', () => {
+                    signOut(auth).then(() => {
+                        window.location.href = 'index.html';
+                    });
+                });
+            }
+
+            // Load properties on page load
+            loadBuyProperties();
+        });
+    </script>
+</body>
+</html>
+
+</html>
